@@ -1,0 +1,167 @@
+/* ===================================
+   SMOOTH TRANSITIONS & ANIMATIONS
+   2030-level smooth experience
+   =================================== */
+
+/* Smooth transitions for ALL interactive elements */
+* {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 200ms;
+}
+
+/* Prevent transition flash on page load */
+.preload * {
+  transition: none !important;
+}
+
+/* Smooth focus states (accessibility + beauty) */
+*:focus-visible {
+  outline: none;
+  ring-width: 2px;
+  ring-color: hsl(var(--primary));
+  ring-offset-width: 2px;
+  ring-offset-color: hsl(var(--background));
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* View Transitions API (Chrome 111+, Edge 111+) */
+@supports (view-transition-name: none) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.3s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  
+  ::view-transition-old(root) {
+    animation-name: fade-out, scale-down;
+  }
+  
+  ::view-transition-new(root) {
+    animation-name: fade-in, scale-up;
+  }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes scale-down {
+  to { transform: scale(0.98); }
+}
+
+@keyframes scale-up {
+  from { transform: scale(0.98); }
+}
+
+/* Smooth hover effects for links and buttons */
+a, button, [role="button"] {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+a:hover:not(:disabled), 
+button:hover:not(:disabled), 
+[role="button"]:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+a:active:not(:disabled), 
+button:active:not(:disabled), 
+[role="button"]:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Smooth card hover effects */
+.glass-card, [class*="card"] {
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-card:hover, [class*="card"]:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+}
+
+/* Prevent layout shift during image loading */
+img, video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Better text rendering */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Smooth page transitions (Framer Motion backup) */
+.page-transition-enter {
+  opacity: 0;
+  transform: translateY(20px) scale(0.98);
+}
+
+.page-transition-enter-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-transition-exit {
+  opacity: 1;
+}
+
+.page-transition-exit-active {
+  opacity: 0;
+  transform: translateY(-20px) scale(0.98);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  
+  .page-transition-enter,
+  .page-transition-exit {
+    transform: none !important;
+  }
+}
+
+/* Loading skeleton smooth pulse */
+@keyframes skeleton-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-pulse {
+  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Smooth spinner rotation */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+

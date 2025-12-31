@@ -1,0 +1,404 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model Tour {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  tagline     String?
+  description String   @db.Text
+  highlights  String[]
+
+  // Tour classification
+  type             String
+  difficulty       String
+  durationMinutes  Int              @map("duration_minutes")
+  durationDisplay  String?          @map("duration_display")
+
+  // Capacity and pricing
+  minParticipants Int              @default(1) @map("min_participants")
+  maxParticipants Int              @map("max_participants")
+  basePrice       Decimal          @map("base_price") @db.Decimal(10, 2)
+
+  // Details
+  whatsIncluded       String[]         @map("whats_included")
+  whatsNotIncluded    String[]         @map("whats_not_included")
+  whatToBring         String[]         @map("what_to_bring")
+  fitnessRequirements String?          @map("fitness_requirements") @db.Text
+  ageRequirements     String?          @map("age_requirements")
+
+  // Location
+  meetingPoint    String   @map("meeting_point") @db.Text
+  meetingPointLat Decimal? @map("meeting_point_lat") @db.Decimal(10, 7)
+  meetingPointLng Decimal? @map("meeting_point_lng") @db.Decimal(10, 7)
+  locationArea    String?  @map("location_area")
+
+  // Media
+  featuredImageUrl String[] @map("featured_image_url")
+  galleryImages    String[] @map("gallery_images")
+
+  // Status and visibility
+  status          String  @default("active")
+  isSeasonal      Boolean @default(false) @map("is_seasonal")
+  seasonalMonths  Int[]   @map("seasonal_months")
+
+  // SEO
+  seoTitle       String? @map("seo_title")
+  seoDescription String? @map("seo_description") @db.Text
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  tourInstances TourInstance[]
+  reviews       Review[]
+
+  @@index([slug])
+  @@index([type])
+  @@index([difficulty])
+  @@index([status])
+  @@map("tours")
+}
+
+model TourInstance {
+  id      String @id @default(uuid())
+  tourId  String @map("tour_id")
+  tour    Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  // Schedule
+  startDatetime DateTime @map("start_datetime")
+  endDatetime   DateTime @map("end_datetime")
+
+  // Capacity
+  availableSlots Int @map("available_slots")
+  bookedSlots    Int @default(0) @map("booked_slots")
+
+  // Pricing overrides
+  priceOverride Decimal? @map("price_override") @db.Decimal(10, 2)
+
+  // Status
+  status             String  @default("scheduled")
+  cancellationReason String? @map("cancellation_reason") @db.Text
+
+  // Weather and conditions
+  weatherCheckedAt DateTime? @map("weather_checked_at")
+  weatherDecision  String?   @map("weather_decision")
+  weatherNotes     String?   @map("weather_notes") @db.Text
+
+  // PSS notification
+  pssNotifiedAt    DateTime? @map("pss_notified_at")
+  pssConfirmation  String?   @map("pss_confirmation") @db.Text
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  bookings  Booking[]
+  incidents Incident[]
+
+  @@index([tourId])
+  @@index([startDatetime])
+  @@index([status])
+  @@map("tour_instances")
+}
+
+model Customer {
+  id String @id @default(uuid())
+
+  // Personal info
+  firstName String @map("first_name")
+  lastName  String @map("last_name")
+  email     String
+  phone     String?
+  country   String?
+
+  // Preferences
+  preferredLanguage String  @default("en") @map("preferred_language")
+  marketingConsent  Boolean @default(false) @map("marketing_consent")
+  smsConsent        Boolean @default(false) @map("sms_consent")
+
+  // CRM
+  customerSegment  String?   @map("customer_segment")
+  lifetimeBookings Int       @default(0) @map("lifetime_bookings")
+  lifetimeValue    Decimal   @default(0) @map("lifetime_value") @db.Decimal(10, 2)
+  lastBookingAt    DateTime? @map("last_booking_at")
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  bookings Booking[]
+  reviews  Review[]
+
+  @@index([email])
+  @@map("customers")
+}
+
+model Booking {
+  id               String @id @default(uuid())
+  bookingReference String @unique @map("booking_reference")
+
+  // Relationships
+  tourInstanceId String       @map("tour_instance_id")
+  tourInstance   TourInstance @relation(fields: [tourInstanceId], references: [id])
+  customerId     String       @map("customer_id")
+  customer       Customer     @relation(fields: [customerId], references: [id])
+  partnerId      String?      @map("partner_id")
+  partner        Partner?     @relation(fields: [partnerId], references: [id])
+
+  // Lead participant (primary contact)
+  leadParticipantName  String @map("lead_participant_name")
+  leadParticipantEmail String @map("lead_participant_email")
+  leadParticipantPhone String @map("lead_participant_phone")
+
+  // Booking details
+  participantCount Int    @map("participant_count")
+  participants     Json   @default("[]")
+
+  // Pricing
+  basePrice      Decimal @map("base_price") @db.Decimal(10, 2)
+  discountCode   String? @map("discount_code")
+  discountAmount Decimal @default(0) @map("discount_amount") @db.Decimal(10, 2)
+  addOns         Json    @default("[]") @map("add_ons")
+  totalAmount    Decimal @map("total_amount") @db.Decimal(10, 2)
+
+  // Special requests
+  specialRequests     String? @map("special_requests") @db.Text
+  dietaryRestrictions String? @map("dietary_restrictions") @db.Text
+
+  // Status
+  bookingStatus String @default("pending") @map("booking_status")
+  paymentStatus String @default("pending") @map("payment_status")
+
+  // Payment
+  paymentMethod     String?   @map("payment_method")
+  paymentId         String?   @map("payment_id")
+  paymentReceivedAt DateTime? @map("payment_received_at")
+
+  // Waivers and consent
+  waiverSigned    Boolean  @default(false) @map("waiver_signed")
+  waiverSignedAt  DateTime? @map("waiver_signed_at")
+  waiverIpAddress String?  @map("waiver_ip_address")
+  photoPermission Boolean  @default(false) @map("photo_permission")
+
+  // Referral source
+  referralSource String? @map("referral_source")
+  utmCampaign    String? @map("utm_campaign")
+  utmSource      String? @map("utm_source")
+  utmMedium      String? @map("utm_medium")
+
+  // Cancellation
+  cancelledAt              DateTime? @map("cancelled_at")
+  cancellationReason       String?   @map("cancellation_reason") @db.Text
+  cancellationInitiatedBy  String?   @map("cancellation_initiated_by")
+  refundAmount             Decimal?  @map("refund_amount") @db.Decimal(10, 2)
+  refundProcessedAt        DateTime? @map("refund_processed_at")
+
+  // Metadata
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+  bookingExpiresAt DateTime? @map("booking_expires_at")
+
+  // Relations
+  reviews               Review[]
+  financialTransactions FinancialTransaction[]
+  incidents             Incident[]
+
+  @@index([bookingReference])
+  @@index([tourInstanceId])
+  @@index([customerId])
+  @@index([bookingStatus])
+  @@index([paymentStatus])
+  @@index([createdAt(sort: Desc)])
+  @@map("bookings")
+}
+
+model Partner {
+  id String @id @default(uuid())
+
+  // Partner info
+  name        String
+  type        String
+  contactName String? @map("contact_name")
+  email       String
+  phone       String?
+  website     String?
+
+  // Referral
+  referralCode   String  @unique @map("referral_code")
+  commissionRate Decimal @default(10.00) @map("commission_rate") @db.Decimal(5, 2)
+
+  // Status
+  status              String    @default("active")
+  agreementSignedAt   DateTime? @map("agreement_signed_at")
+  agreementExpiresAt  DateTime? @map("agreement_expires_at")
+
+  // Stats
+  totalReferrals        Int     @default(0) @map("total_referrals")
+  totalBookings         Int     @default(0) @map("total_bookings")
+  totalCommissionEarned Decimal @default(0) @map("total_commission_earned") @db.Decimal(10, 2)
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  bookings              Booking[]
+  financialTransactions FinancialTransaction[]
+
+  @@index([referralCode])
+  @@index([status])
+  @@map("partners")
+}
+
+model Review {
+  id String @id @default(uuid())
+
+  // Relationships
+  bookingId  String   @map("booking_id")
+  booking    Booking  @relation(fields: [bookingId], references: [id])
+  customerId String   @map("customer_id")
+  customer   Customer @relation(fields: [customerId], references: [id])
+  tourId     String   @map("tour_id")
+  tour       Tour     @relation(fields: [tourId], references: [id])
+
+  // Review content
+  rating  Int
+  title   String?
+  content String  @db.Text
+
+  // Media
+  photos String[]
+
+  // Status
+  status     String  @default("pending")
+  isFeatured Boolean @default(false) @map("is_featured")
+
+  // Response
+  operatorResponse String?   @map("operator_response") @db.Text
+  respondedAt      DateTime? @map("responded_at")
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([tourId])
+  @@index([customerId])
+  @@index([status])
+  @@map("reviews")
+}
+
+model FinancialTransaction {
+  id String @id @default(uuid())
+
+  // Transaction details
+  type     String  @map("type")
+  amount   Decimal @db.Decimal(10, 2)
+  currency String  @default("EUR")
+
+  // Relationships
+  bookingId String?  @map("booking_id")
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+  partnerId String?  @map("partner_id")
+  partner   Partner? @relation(fields: [partnerId], references: [id])
+
+  // Payment processor
+  processor              String?  @map("processor")
+  processorTransactionId String?  @map("processor_transaction_id")
+  processorFee           Decimal? @map("processor_fee") @db.Decimal(10, 2)
+  netAmount              Decimal? @map("net_amount") @db.Decimal(10, 2)
+
+  // Status
+  status String @default("pending")
+
+  // Metadata
+  notes     String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([type])
+  @@index([bookingId])
+  @@index([createdAt(sort: Desc)])
+  @@map("financial_transactions")
+}
+
+model Equipment {
+  id String @id @default(uuid())
+
+  // Equipment details
+  name          String
+  category      String
+  serialNumber  String? @map("serial_number")
+  purchaseDate  DateTime? @map("purchase_date")
+  purchasePrice Decimal?  @map("purchase_price") @db.Decimal(10, 2)
+
+  // Status
+  condition String @default("good")
+  status    String @default("available")
+
+  // Maintenance
+  lastInspectionDate DateTime? @map("last_inspection_date")
+  nextInspectionDue  DateTime? @map("next_inspection_due")
+  maintenanceLog     Json      @default("[]") @map("maintenance_log")
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("equipment")
+}
+
+model Incident {
+  id String @id @default(uuid())
+
+  // Relationships
+  tourInstanceId String?       @map("tour_instance_id")
+  tourInstance   TourInstance? @relation(fields: [tourInstanceId], references: [id])
+  bookingId      String?       @map("booking_id")
+  booking        Booking?      @relation(fields: [bookingId], references: [id])
+
+  // Incident details
+  incidentType String @map("incident_type")
+  severity     String
+  title        String
+  description  String @db.Text
+
+  // Response
+  actionsTaken String? @map("actions_taken") @db.Text
+  outcome      String? @db.Text
+
+  // Evidence
+  photos             String[]
+  witnessStatements  Json     @default("[]") @map("witness_statements")
+
+  // Insurance and reporting
+  insuranceClaimFiled  Boolean @default(false) @map("insurance_claim_filed")
+  insuranceClaimNumber String? @map("insurance_claim_number")
+  pssNotified          Boolean @default(false) @map("pss_notified")
+
+  // Follow-up
+  correctiveActions  String? @map("corrective_actions") @db.Text
+  preventiveMeasures String? @map("preventive_measures") @db.Text
+
+  // Status
+  status String @default("open")
+
+  // Metadata
+  incidentDatetime DateTime @map("incident_datetime")
+  reportedAt       DateTime @default(now()) @map("reported_at")
+  resolvedAt       DateTime? @map("resolved_at")
+
+  @@map("incidents")
+}
